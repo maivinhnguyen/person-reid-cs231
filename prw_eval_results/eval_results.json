@@ -1,0 +1,10 @@
+{
+  "protocol": "person_search (IoU>=0.5, same as PSTR)",
+  "mAP": 58.66,
+  "CMC@1": 88.72,
+  "CMC@5": 95.14,
+  "CMC@10": 96.69,
+  "num_queries": 2057,
+  "num_gallery": 24754,
+  "reid_weights": "TransReID/logs/prw_finetune/transformer_10.pth"
+}

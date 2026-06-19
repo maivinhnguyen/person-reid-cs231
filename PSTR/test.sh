@@ -1,0 +1,1 @@
+python tools/test.py configs/pstr/pstr_pvtv2b2_24e_custom.py pstr_pvt_prw-aa868261.pth --out ./result_temp.pkl

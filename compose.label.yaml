@@ -1,0 +1,13 @@
+services:
+  label-studio:
+    image: heartexlabs/label-studio:latest
+    container_name: guardpii-label-studio
+    ports:
+      - "32037:8080"
+    environment:
+      - LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED=true
+      - LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=/app
+    volumes:
+      - .:/app
+      - ./data_labeled:/label-studio/data
+    restart: unless-stopped

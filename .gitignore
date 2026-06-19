@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Datasets
+pstr_dataset_only_clb/
+reid_dataset_clb/
+reid_dataset_prw/
+cuhk_sysu/
+prw/
+yolo_prw/
+data_labeled/
+dataset_cvat/
+day1/
+images_day1/
+images_day2/
+imagesd3/
+imagesd4/
+camclb_label/
+autodistill-sam3/
+pipeline-baseline-bad/
+
+# Weights, logs and checkpoints
+runs/
+TransReID/logs/
+TransReID/pretrained/
+TransReID/data/
+TransReID/reid_folder_results/
+*.pt
+*.pth
+*.ckpt
+*.mat
+*.pkl
+PSTR/work_dirs/
+
+# Evaluations and Output
+clb_eval_results/detections_clb_test.json
+clb_eval_results/visualizations/
+prw_eval_results/detections_prw_test.json
+prw_eval_results/visualizations/
+output/
+
+# Zipped Assets
+*.zip
+
+# OS files
+.DS_Store

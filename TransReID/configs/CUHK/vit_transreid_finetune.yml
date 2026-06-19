@@ -1,0 +1,107 @@
+# ============================================================
+# TransReID fine-tuning on CUHK-SYSU ReID dataset
+# Backbone : ViT-Base/16 + JPM  (vit_transreid_market.pth)
+# GPU      : single RTX 2080 Ti  (10 821 MB VRAM)
+# Classes  : ~6 108 training IDs  (200 held out for val)
+# ============================================================
+
+MODEL:
+  NAME: 'transformer'
+  TRANSFORMER_TYPE: 'vit_base_patch16_224_TransReID'
+  STRIDE_SIZE: [16, 16]
+
+  # ---- weight loading ----
+  # 'finetune' = transfer ViT backbone only; classifier re-initialised
+  PRETRAIN_CHOICE: 'finetune'
+  PRETRAIN_PATH: '/workspace/nguyenmv/NoLeMaiBel/DoAnCV/TransReID/pretrained/vit_transreid_market.pth'
+
+  # ---- loss / head ----
+  METRIC_LOSS_TYPE: 'triplet'
+  IF_LABELSMOOTH: 'on'        # label smoothing helps with many fine-grained IDs
+  IF_WITH_CENTER: 'no'
+  NO_MARGIN: True             # soft triplet (no hard margin)
+  ID_LOSS_TYPE: 'softmax'
+
+  # ---- regularisation ----
+  DROP_PATH: 0.1
+  DROP_OUT: 0.0
+  ATT_DROP_RATE: 0.0
+
+  # ---- JPM (Jigsaw Patch Module) ----
+  JPM: True
+  RE_ARRANGE: True
+  SHIFT_NUM: 5
+  SHUFFLE_GROUP: 2
+  DEVIDE_LENGTH: 4
+
+  # ---- camera / view embeddings ----
+  # CUHK-SYSU crops all come from a single-camera index → disable SIE
+  SIE_CAMERA: False
+  SIE_VIEW: False
+  SIE_COE: 3.0
+
+  # Single GPU; pick whichever index you want to use (override via CLI if needed)
+  DEVICE_ID: ('6')
+  DIST_TRAIN: False
+
+INPUT:
+  SIZE_TRAIN: [256, 128]    # standard person-ReID aspect ratio
+  SIZE_TEST:  [256, 128]
+  PROB:    0.5              # random horizontal flip probability
+  RE_PROB: 0.5             # random erasing probability
+  PADDING: 10
+  PIXEL_MEAN: [0.5, 0.5, 0.5]
+  PIXEL_STD:  [0.5, 0.5, 0.5]
+
+DATASETS:
+  NAMES: 'cuhk_sysu_reid'
+  # ROOT_DIR must contain   reid_dataset/bounding_box_train/
+  ROOT_DIR: '/workspace/nguyenmv/NoLeMaiBel/DoAnCV/TransReID/data'
+
+DATALOADER:
+  SAMPLER: 'softmax_triplet'
+  # 4 instances per ID → each mini-batch has IMS_PER_BATCH/NUM_INSTANCE = 8 identities
+  NUM_INSTANCE: 4
+  NUM_WORKERS:  4           # keep low inside docker to avoid shared-memory OOM
+
+SOLVER:
+  OPTIMIZER_NAME: 'Adam'   # Adam converges faster than SGD for fine-tuning
+  SEED: 1234
+
+  # ---- learning rate ----
+  # ~100× lower than training from scratch (scratch uses 0.008 SGD ≈ 3e-4 Adam).
+  # The ViT backbone is already well-trained; we only need gentle adaptation.
+  BASE_LR: 0.00008           # 8e-5
+  LARGE_FC_LR: True          # 2× LR for new classifier heads (they start random)
+  BIAS_LR_FACTOR: 1
+
+  # ---- schedule ----
+  WARMUP_METHOD: 'linear'
+  WARMUP_FACTOR: 0.01
+  WARMUP_EPOCHS: 5           # ramp LR from BASE_LR×0.01 → BASE_LR over 5 epochs
+  MAX_EPOCHS: 40
+  STEPS: [25, 35]            # ×0.1 LR drops at these epochs
+  GAMMA: 0.1
+
+  # ---- regularisation ----
+  WEIGHT_DECAY:      1.0e-4
+  WEIGHT_DECAY_BIAS: 1.0e-4
+
+  # ---- batch size ----
+  # ViT-B + JPM  @ 256×128, mixed precision ≈ 5–6 GB → 32 is safe on 10.8 GB
+  IMS_PER_BATCH: 32
+
+  # ---- logging / checkpointing ----
+  LOG_PERIOD:        50
+  CHECKPOINT_PERIOD: 10      # save every 10 epochs
+  EVAL_PERIOD:       10      # run val mAP/Rank-1 every 10 epochs
+
+TEST:
+  EVAL: True
+  IMS_PER_BATCH: 128
+  RE_RANKING: False
+  NECK_FEAT: 'before'        # consistent with Market1501 TransReID paper
+  FEAT_NORM: 'yes'
+  WEIGHT: '/workspace/nguyenmv/NoLeMaiBel/DoAnCV/TransReID/logs/cuhk_finetune/transformer_10.pth'
+
+OUTPUT_DIR: '/workspace/nguyenmv/NoLeMaiBel/DoAnCV/TransReID/logs/cuhk_finetune'
